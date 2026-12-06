@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://docs.potenfyr.in/repo/database-eggs"><img src="https://img.shields.io/badge/https://docs.potenfyr.in/repo/database-eggs?style=flat-square&logo=gitbook&logoColor=white&labelColor=1c1e26" alt="Docs" /></a>
+  <a href="https://docs.potenfyr.in/repo/database-eggs"><img src="https://img.shields.io/badge/Docs-docs.potenfyr.in-8b5cf6?style=flat-square&logo=gitbook&logoColor=white&labelColor=1c1e26" alt="Docs" /></a>
   <a href="https://nest.potenfyr.in"><img src="https://img.shields.io/badge/Egg%20Catalog-nest.potenfyr.in-2ea043?style=flat-square&logo=databricks&logoColor=white&labelColor=1c1e26" alt="Egg Nest" /></a>
   <a href="https://github.com/PotenFYR-Studios/Database-Eggs/actions/workflows/validate-eggs.yml"><img src="https://img.shields.io/github/actions/workflow/status/PotenFYR-Studios/Database-Eggs/validate-eggs.yml?style=flat-square&logo=githubactions&label=Validate%20Eggs&labelColor=1c1e26&color=2ea043" alt="Validate Eggs" /></a>
   <a href="https://github.com/PotenFYR-Studios/Database-Eggs/actions/workflows/test-docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/PotenFYR-Studios/Database-Eggs/test-docker.yml?style=flat-square&logo=githubactions&label=Test%20Docker&labelColor=1c1e26&color=2ea043" alt="Test Docker" /></a>
@@ -172,7 +172,18 @@ Found a bug, want a new engine, or have an egg improvement? We welcome issues an
 
 ## 📜 License
 
-Database-Eggs is free for any purpose, commercial use included: run it, fork it, modify it, self-host it, and build products or services around it. You may not sell the software itself, offer a paid product or service whose value derives entirely or substantially from this software's functionality, or use PotenFYR names or trademarks. License notices you redistribute must carry the Commons Clause notice. The <https://github.com/PotenFYR-Studios/Database-Eggs/blob/master/LICENSE> is the single authoritative source, not this summary.
+**Database-Eggs** is licensed under the **Apache License 2.0** with the **Commons Clause** condition, kept as two files:
+
+| File | What it holds |
+|:---|:---|
+| [`LICENSE`](LICENSE) | The Apache License 2.0, full and unmodified text |
+| [`COMMONS-CLAUSE`](COMMONS-CLAUSE) | The Commons Clause v1.0 condition that applies on top of it |
+
+- ✅ **Free** to use, study, fork, modify, self-host and redistribute, including commercially and inside larger products or services you build around it.
+- ❌ **Not allowed:** selling Database-Eggs itself, or a product or service whose value derives entirely or substantially from it (paid hosting of Database-Eggs alone included).
+- ❌ Using PotenFYR names, logos or trademarks to imply endorsement (Apache-2.0 §6).
+
+The two files are the authoritative legal text; this section is a plain-English summary.
 
 ---
 
@@ -183,12 +194,12 @@ Built by **[PotenFYR Studios](https://github.com/PotenFYR-Studios)** · [potenfy
 ## ⭐ Star History
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=potenfyr-studios/.github,potenfyr-studios/.web,potenfyr-studios/AuthCore,potenfyr-studios/Database-Eggs,potenfyr-studios/EchoingDeaths,potenfyr-studios/FYRwall,potenfyr-studios/HBS-Tool,potenfyr-studios/LinkFYR,potenfyr-studios/Minecraft-Eggs,potenfyr-studios/OrbyNode,potenfyr-studios/PteroOps-MCP,potenfyr-studios/Prog-Language-Eggs,potenfyr-studios/Shell-Eggs,potenfyr-studios/VigilFYR,potenfyr-studios/discord-botlists,potenfyr-studios/ojaj,potenfyr-studios/potenfyr-nest,potenfyr-studios/statfyr&type=Date&theme=dark" />
-  <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=potenfyr-studios/.github,potenfyr-studios/.web,potenfyr-studios/AuthCore,potenfyr-studios/Database-Eggs,potenfyr-studios/EchoingDeaths,potenfyr-studios/FYRwall,potenfyr-studios/HBS-Tool,potenfyr-studios/LinkFYR,potenfyr-studios/Minecraft-Eggs,potenfyr-studios/OrbyNode,potenfyr-studios/PteroOps-MCP,potenfyr-studios/Prog-Language-Eggs,potenfyr-studios/Shell-Eggs,potenfyr-studios/VigilFYR,potenfyr-studios/discord-botlists,potenfyr-studios/ojaj,potenfyr-studios/potenfyr-nest,potenfyr-studios/statfyr&type=Date" />
-  <img alt="Star history chart for all PotenFYR Studios public repositories" src="https://api.star-history.com/svg?repos=potenfyr-studios/.github,potenfyr-studios/.web,potenfyr-studios/AuthCore,potenfyr-studios/Database-Eggs,potenfyr-studios/EchoingDeaths,potenfyr-studios/FYRwall,potenfyr-studios/HBS-Tool,potenfyr-studios/LinkFYR,potenfyr-studios/Minecraft-Eggs,potenfyr-studios/OrbyNode,potenfyr-studios/PteroOps-MCP,potenfyr-studios/Prog-Language-Eggs,potenfyr-studios/Shell-Eggs,potenfyr-studios/VigilFYR,potenfyr-studios/discord-botlists,potenfyr-studios/ojaj,potenfyr-studios/potenfyr-nest,potenfyr-studios/statfyr&type=Date" width="80%" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=PotenFYR-Studios/Database-Eggs&type=Date&theme=dark" />
+  <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=PotenFYR-Studios/Database-Eggs&type=Date" />
+  <img alt="Star history chart for Database-Eggs" src="https://api.star-history.com/svg?repos=PotenFYR-Studios/Database-Eggs&type=Date" width="80%" />
 </picture>
 
-Every public PotenFYR Studios repository on one live chart, served by [star-history.com](https://star-history.com).
+Live star history for **Database-Eggs**, served by [star-history.com](https://star-history.com).
 
 ## 📫 Connect With Us
 
@@ -220,9 +231,9 @@ Contributions are **greatly appreciated** - see [CONTRIBUTING.md](CONTRIBUTING.m
 </a>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PotenFYR-Studios/FYRwall/output/github-snake-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/PotenFYR-Studios/FYRwall/output/github-snake.svg" />
-  <img alt="Contribution snake animation" src="https://raw.githubusercontent.com/PotenFYR-Studios/FYRwall/output/github-snake.svg" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PotenFYR-Studios/.github/output/github-snake-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/PotenFYR-Studios/.github/output/github-snake.svg" />
+  <img alt="Contribution snake animation" src="https://raw.githubusercontent.com/PotenFYR-Studios/.github/output/github-snake.svg" width="100%" />
 </picture>
 
 ---
