@@ -1988,12 +1988,21 @@ build_from_source() {
     elif [ -d "${bd}/src/deps" ] && [ -f "${bd}/src/deps/Makefile" ]; then
         ( cd "${bd}/src/deps" && make -j1 "${mkvars[@]}" ) >&2 || { rm -rf "${bd}"; warn "Dependency build failed."; return 1; }
     fi
-    if ! ( cd "${bd}" && make "${mkvars[@]}" -j"${jobs}" ${MAKE_ARGS:-} ${targets} ) >&2; then
+    # Redis/Valkey/KeyDB top-level Makefiles only delegate (.DEFAULT: cd src &&
+    # $(MAKE) $@), starting ONE sub-make PER goal: under -j, 'redis-server
+    # redis-cli' then compile the shared objects twice at once and the link
+    # fails ("adlist.o: file not recognized"), and the serial retry reuses the
+    # torn objects. Hand named goals to a single make in src/ instead.
+    local mkd="${bd}"
+    if [ "${targets}" != "all" ] && [ -f "${bd}/src/Makefile" ] && grep -q '^\.DEFAULT:' "${bd}/Makefile" 2>/dev/null; then
+        mkd="${bd}/src"
+    fi
+    if ! ( cd "${mkd}" && make "${mkvars[@]}" -j"${jobs}" ${MAKE_ARGS:-} ${targets} ) >&2; then
         # Parallel compiles that die (OOM kill, make races) usually succeed
         # serially; retry once before giving up on the source build.
         if [ "${jobs}" -gt 1 ]; then
             warn "Parallel compile failed (-j${jobs}); retrying serially."
-            ( cd "${bd}" && make "${mkvars[@]}" -j1 ${targets} ) >&2 \
+            ( cd "${mkd}" && make "${mkvars[@]}" -j1 ${targets} ) >&2 \
                 || { rm -rf "${bd}"; warn "Compile failed."; return 1; }
         else
             rm -rf "${bd}"; warn "Compile failed."; return 1
