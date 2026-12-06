@@ -1056,6 +1056,18 @@ prune_incompatible_bundled_libs() { # prune_incompatible_bundled_libs <lib_dir>
     return 0
 }
 
+# Prebuilt single binaries can link a newer glibc than the host provides
+# (meilisearch >= v1.58 needs GLIBC_2.39; Ubuntu 22.04 has 2.35).
+glibc_need() { # glibc_need <file|->  -> highest GLIBC_2.x the ELF requires
+    grep -aoE 'GLIBC_2\.[0-9]+' "${1:--}" 2>/dev/null | sed 's/GLIBC_//' | sort -uV | tail -n1
+}
+glibc_too_new() { # glibc_too_new <needed_version>  -> 0 when the host's glibc is older
+    local host need="$1"
+    host=$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')
+    [ -n "${host}" ] && [ -n "${need}" ] || return 1
+    [ "$(printf '%s\n%s\n' "${need}" "${host}" | sort -V | tail -n1)" != "${host}" ]
+}
+
 install_postgresql() {
     local want_major=""
     [ "${RESOLVED}" != "latest" ] && want_major="${RESOLVED%%.*}"
@@ -2268,6 +2280,32 @@ case "${ENGINE}" in
             [ "${MEILI_ARCH}" != arm64 ] || MEILI_ARCH=aarch64
             URL="https://github.com/meilisearch/meilisearch/releases/download/${TAG}/meilisearch-linux-${MEILI_ARCH}"
             probe_url "${URL}" || URL="https://github.com/getmeili/meilisearch/releases/download/${TAG}/meilisearch-linux-${ARCH_ALT}"
+            # 'latest' on an older-glibc host: step back to the newest stable
+            # release that still runs here. The ELF version needs sit in the
+            # first few MB, so a ranged read checks each candidate cheaply.
+            case "${VERSION:-latest}" in latest|stable|default|LATEST|Latest)
+                MEILI_NEED=$(curl -fsSL -A "${PF_CURL_UA}" -r 0-8000000 --max-time 60 "${URL}" 2>/dev/null | glibc_need -)
+                if glibc_too_new "${MEILI_NEED}"; then
+                    warn "Meilisearch ${TAG} needs glibc ${MEILI_NEED} (host has $(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')); looking for the newest compatible release."
+                    MEILI_FOUND=""; MEILI_TRIES=0; MEILI_PAST=0
+                    for cand in $(fetch "https://api.github.com/repos/meilisearch/meilisearch/releases?per_page=40" - 2>/dev/null | _json_list_tags); do
+                        [ "${cand}" = "${TAG}" ] && { MEILI_PAST=1; continue; }
+                        [ "${MEILI_PAST}" = 1 ] || continue
+                        case "${cand}" in *-*) continue ;; esac   # skip rc/beta tags
+                        MEILI_TRIES=$((MEILI_TRIES + 1)); [ "${MEILI_TRIES}" -le 12 ] || break
+                        CAND_URL="https://github.com/meilisearch/meilisearch/releases/download/${cand}/meilisearch-linux-${MEILI_ARCH}"
+                        MEILI_NEED=$(curl -fsSL -A "${PF_CURL_UA}" -r 0-8000000 --max-time 60 "${CAND_URL}" 2>/dev/null | glibc_need -)
+                        if [ -n "${MEILI_NEED}" ] && ! glibc_too_new "${MEILI_NEED}"; then MEILI_FOUND="${cand}"; break; fi
+                    done
+                    if [ -n "${MEILI_FOUND}" ]; then
+                        TAG="${MEILI_FOUND}"; URL="${CAND_URL}"
+                        log "Using Meilisearch ${TAG}, the newest release built for this host's glibc."
+                    else
+                        warn "No glibc-compatible Meilisearch release found; trying ${TAG} anyway."
+                    fi
+                fi
+                ;;
+            esac
             if fetch "${URL}" "${INSTALL_DIR}/meilisearch"; then
                 seal_binary "${INSTALL_DIR}/meilisearch" \
                     || { rm -f "${INSTALL_DIR}/meilisearch"; warn "Meilisearch seal failed."; }
