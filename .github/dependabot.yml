@@ -11,3 +11,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Only Ubuntu LTS bases (xx.04 in even years). Interim releases such as
+      # 25.10 get 9 months of support, which is too short for a hosting image.
+      - dependency-name: ubuntu
+        versions: [">22.04, <24.04", ">24.04, <26.04", ">26.04, <28.04"]
