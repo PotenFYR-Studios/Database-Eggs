@@ -140,6 +140,9 @@ RUN arch_type="amd64"; arch_alt="x86_64"; arch_gnu="x86_64-unknown-linux-gnu"; \
 #      Bundled deps (lua, hdr_histogram, fpconv) build -j1 first, then the
 #      main compile goes full -j: deps' Makefiles race under parallelism
 #      (undefined luaopen_* refs at link time in low-memory CI).
+#      Targets go to ONE make in src/: the top-level Makefile runs a separate
+#      sub-make per target, so under -j the server and cli builds compiled
+#      the same shared objects concurrently ("adlist.o: file not recognized").
 RUN set -eu; \
     if [ "${RUNTIME_VARIANT}" = "all" ] || [ "${RUNTIME_VARIANT}" = "redis" ]; then \
         if [ "${TARGETARCH}" = "amd64" ] || [ "${TARGETARCH}" = "arm64" ]; then \
@@ -160,7 +163,7 @@ RUN set -eu; \
                 elif [ -f "${bd}/${name}/deps/Makefile" ]; then \
                     make -C "${bd}/${name}/deps" -j1 MALLOC=libc OPTIMIZATION="${opt}"; \
                 fi; \
-                make -C "${bd}/${name}" MALLOC=libc OPTIMIZATION="${opt}" -j"${jobs}" "$@"; \
+                make -C "${bd}/${name}/src" MALLOC=libc OPTIMIZATION="${opt}" -j"${jobs}" "$@"; \
             }; \
             build_engine valkey "https://github.com/valkey-io/valkey/archive/refs/tags/8.1.3.tar.gz" valkey-server valkey-cli; \
             cp -f "${bd}/valkey/src/valkey-server" "${bd}/valkey/src/valkey-cli" /usr/local/bin/; \
