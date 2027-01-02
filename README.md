@@ -1,4 +1,6 @@
 <!-- markdownlint-disable -->
+<p align="center"><img src="docs/assets/logo.png" width="88" height="88" alt="Database-Eggs logo"></p>
+
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:8b5cf6,50:ec4899,100:f97316&height=220&section=header&text=Database%20Eggs&fontSize=52&fontColor=ffffff&fontAlignY=34&desc=One%20egg.%20Every%20database.%20Every%20version.%20Every%20panel.&descSize=18&descAlignY=55&animation=twinkling" width="100%" alt="Database Eggs Banner"/>
@@ -32,6 +34,16 @@
 ---
 
 </div>
+
+<!-- walkthrough -->
+## Visual walkthrough
+
+Review the database engine and version options in PotenFYR Nest, then open the panel import guide.
+
+[![Database variables followed by import guide](docs/assets/walkthrough.gif)](https://docs.potenfyr.in/repo/database-eggs/)
+
+[1. Database variables](docs/assets/preview.png) · [2. Import guide](docs/assets/detail.png) · [Open documentation](https://docs.potenfyr.in/repo/database-eggs/)
+<!-- /walkthrough -->
 
 ## 📑 Contents
 

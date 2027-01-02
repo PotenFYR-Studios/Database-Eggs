@@ -1,0 +1,856 @@
+{
+  "$schema": "https://docs.potenfyr.in/docs.schema.json",
+  "category": "Hosting Eggs",
+  "pages": [
+    {
+      "slug": "overview",
+      "title": "Database-Eggs",
+      "summary": "Multi-engine database hosting templates for game panels and Docker.",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Architecture"
+        },
+        {
+          "type": "architecture",
+          "stages": [
+            "Panel variables",
+            "Container entrypoint",
+            "Database service"
+          ]
+        },
+        {
+          "type": "source",
+          "path": "entrypoint.sh",
+          "text": "Explore the implementation"
+        },
+        {
+          "type": "heading",
+          "text": "Configuration"
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Setting",
+            "Purpose"
+          ],
+          "rows": [
+            [
+              "DATABASE_TYPE",
+              "Database Type"
+            ],
+            [
+              "DB_VERSION",
+              "Database Version"
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "language": "dotenv",
+          "text": "DATABASE_TYPE=mariadb\nDB_VERSION=latest\nSTRICT_VERSION=1"
+        },
+        {
+          "type": "source",
+          "path": "egg-database-multi.json",
+          "text": "Configuration reference"
+        },
+        {
+          "type": "heading",
+          "text": "Verification"
+        },
+        {
+          "type": "details",
+          "title": "How do I check the result?",
+          "text": "Import egg-database-multi.json into a test nest. Create a test server, review the variables and compare the startup log with the runtime selected by DATABASE_TYPE."
+        },
+        {
+          "type": "heading",
+          "text": "Workflows"
+        },
+        {
+          "type": "source",
+          "path": ".github/workflows/docker-image.yml",
+          "text": "Build & Publish Universal Database Image"
+        },
+        {
+          "type": "source",
+          "path": ".github/workflows/test-docker.yml",
+          "text": "Test Docker & Database Engines"
+        },
+        {
+          "type": "source",
+          "path": ".github/workflows/validate-eggs.yml",
+          "text": "Validate Eggs & Scripts"
+        }
+      ]
+    },
+    {
+      "slug": "operator-guide",
+      "title": "Provision and verify a database",
+      "summary": "Follow a first run, verify the result and diagnose a common failure in Database-Eggs.",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Before you start"
+        },
+        {
+          "type": "paragraph",
+          "text": "Import egg-database-multi.json into a test nest and allocate a fresh persistent volume. Select one database family. Keep restores disabled for the first clean start."
+        },
+        {
+          "type": "heading",
+          "text": "First run"
+        },
+        {
+          "type": "paragraph",
+          "text": "Review the selected engine and resolved version in the startup log. Store generated credentials in the approved secret store. Connect from a trusted client using the allocated address and port."
+        },
+        {
+          "type": "code",
+          "language": "dotenv",
+          "text": "DATABASE_TYPE=mariadb\nDB_VERSION=latest\nSTRICT_VERSION=1\nDB_NAME=database\nRESTORE_DUMP=0"
+        },
+        {
+          "type": "heading",
+          "text": "Check the result"
+        },
+        {
+          "type": "paragraph",
+          "text": "For the MariaDB example below, select the configured database and run SELECT 1. Restart normally and reconnect. Test any later restore on a separate volume before relying on it."
+        },
+        {
+          "type": "details",
+          "title": "The service starts with unexpected data",
+          "text": "Stop the rollout. Compare the volume mapping, selected engine and initialization log. Preserve the existing directory and inspect a backup on a separate instance before retrying."
+        },
+        {
+          "type": "source",
+          "path": "egg-database-multi.json",
+          "text": "Configuration reference"
+        }
+      ]
+    },
+    {
+      "slug": "system-design",
+      "title": "Architecture and settings",
+      "summary": "Trace Database-Eggs through its implementation and identify the settings that change the result.",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "How the parts fit together"
+        },
+        {
+          "type": "architecture",
+          "stages": [
+            "Panel variables",
+            "Engine selection",
+            "Data initialization",
+            "Service supervision"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "The selected engine determines which installation and initialization steps apply. Version resolution happens before the daemon becomes available. A running supervisor does not establish database readiness. Check the engine's response and confirm the correct data volume was mounted."
+        },
+        {
+          "type": "heading",
+          "text": "Settings and behavior"
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Control",
+            "What to check"
+          ],
+          "rows": [
+            [
+              "DATABASE_TYPE",
+              "Use a separate data directory for a different engine."
+            ],
+            [
+              "DB_VERSION",
+              "Record the resolved version and pin it when reproducibility matters."
+            ],
+            [
+              "STRICT_VERSION",
+              "Review the strict matching behavior before requesting a specific version."
+            ],
+            [
+              "DB_NAME",
+              "Initial logical database where supported by the engine."
+            ],
+            [
+              "RESTORE_DUMP",
+              "Keep disabled outside a planned import."
+            ],
+            [
+              "ARCHIVE_ON_SWITCH",
+              "Check the engine-switch policy and maintain an independent backup."
+            ]
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Implementation map"
+        },
+        {
+          "type": "source",
+          "text": "Panel definition and defaults",
+          "path": "egg-database-multi.json"
+        },
+        {
+          "type": "source",
+          "text": "Container startup",
+          "path": "entrypoint.sh"
+        },
+        {
+          "type": "source",
+          "text": "Engine launch path",
+          "path": "run.sh"
+        },
+        {
+          "type": "source",
+          "text": "Panel lifecycle harness",
+          "path": "tests/panel-test.sh"
+        }
+      ]
+    },
+    {
+      "slug": "variable-catalog",
+      "title": "Panel variable reference",
+      "summary": "Review all 37 variables declared in egg-database-multi.json before changing a server allocation.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The values below come from the panel definition. A blank field can be supplied by the panel or resolved at runtime. Examples never include a live credential."
+        },
+        {
+          "type": "source",
+          "text": "Review the original panel definition",
+          "path": "egg-database-multi.json"
+        },
+        {
+          "type": "heading",
+          "text": "DATABASE_TYPE to AUTO_GENERATE_CREDENTIALS"
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Variable",
+            "Panel default",
+            "Purpose"
+          ],
+          "rows": [
+            [
+              "DATABASE_TYPE",
+              "mariadb",
+              "Database Type"
+            ],
+            [
+              "DB_VERSION",
+              "latest",
+              "Database Version"
+            ],
+            [
+              "STRICT_VERSION",
+              "1",
+              "Strict Version Enforcement"
+            ],
+            [
+              "DB_NAME",
+              "database",
+              "Database Name"
+            ],
+            [
+              "DB_USERNAMES",
+              "Blank",
+              "Database Usernames"
+            ],
+            [
+              "DB_PASSWORDS",
+              "auto",
+              "Database User Passwords"
+            ],
+            [
+              "DB_ROOT_PASSWORD",
+              "Blank",
+              "Root / Admin / Master Password"
+            ],
+            [
+              "AUTO_GENERATE_CREDENTIALS",
+              "1",
+              "Auto Generate Strong Secrets"
+            ]
+          ]
+        },
+        {
+          "type": "details",
+          "title": "DATABASE_TYPE",
+          "text": "Engine to run (installed isolated inside the container on demand).\nPanel validation: required|string|max:32"
+        },
+        {
+          "type": "details",
+          "title": "DB_VERSION",
+          "text": "Version to run. 'latest' auto-resolves upstream newest. Series like 18 or 11.4 resolve to the latest patch automatically, full versions (8.0.45) are used as-is. Switching majors never deletes old data - a fresh data/<engine>/<version> instance is created and the old one is preserved.\nPanel validation: required|string|max:128"
+        },
+        {
+          "type": "details",
+          "title": "STRICT_VERSION",
+          "text": "1 = refuse to start if the exact requested version cannot be provided (no silent downgrades). 0 = warn and fall back to best available binary.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "DB_NAME",
+          "text": "The default database/schema to create on startup.\nPanel validation: required|string|max:64"
+        },
+        {
+          "type": "details",
+          "title": "DB_USERNAMES",
+          "text": "Comma-separated database users to create/manage (no limit, e.g. 'alice,bob,carol'). Each user owns their private database '<user>_db' with full rights and also gets access to the shared database below. Adding or removing names applies on the next start: new users are created, removed users are deleted with their credentials (their database is preserved). Invalid/reserved names are skipped with a warning. Leave empty for the legacy single user 'dbuser'.\nPanel validation: nullable|string|max:1024"
+        },
+        {
+          "type": "details",
+          "title": "DB_PASSWORDS",
+          "text": "Comma-separated passwords positionally matched to Database Usernames (e.g. 'S3cretA,S3cretB'). An empty slot generates a fresh random password for that user. Passwords apply exactly once, at user creation: existing users' credentials are never changed by restarts or edits. Generated/stored passwords are recorded in .env and .db-users/credentials (mode 600).\nPanel validation: nullable|string|max:1024"
+        },
+        {
+          "type": "details",
+          "title": "DB_ROOT_PASSWORD",
+          "text": "Password for Root, Superuser, Admin, or Master Key. Leave EMPTY (or 'auto') to auto-generate an ultra-strong random secret. If you set a password, it is used for the root account and rotates an existing root credential on the next start.\nPanel validation: nullable|string|max:128"
+        },
+        {
+          "type": "details",
+          "title": "AUTO_GENERATE_CREDENTIALS",
+          "text": "1 = Automatically generate cryptographically secure 32-character random passwords if fields are empty or 'auto', and update startup environment variables.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "heading",
+          "text": "RESTORE_DUMP to SECURITY_HARDENING"
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Variable",
+            "Panel default",
+            "Purpose"
+          ],
+          "rows": [
+            [
+              "RESTORE_DUMP",
+              "0",
+              "Restore Database Dump"
+            ],
+            [
+              "RESTORE_DUMP_SKIP_SYSTEM",
+              "1",
+              "Restore Dump Skip System Schemas"
+            ],
+            [
+              "RESTORE_DUMP_FORCE",
+              "0",
+              "Restore Dump Force"
+            ],
+            [
+              "RESTORE_DUMP_COMPAT",
+              "1",
+              "Restore Dump Compatibility Mode"
+            ],
+            [
+              "SAVE_TO_ENV",
+              "1",
+              "Save Credentials to .env"
+            ],
+            [
+              "PERFORMANCE_TUNING",
+              "1",
+              "Dynamic Performance Auto-Tuning"
+            ],
+            [
+              "PG_ENABLE_PGVECTOR",
+              "1",
+              "PostgreSQL pgvector (AI embeddings)"
+            ],
+            [
+              "SECURITY_HARDENING",
+              "1",
+              "Production Security Hardening"
+            ]
+          ]
+        },
+        {
+          "type": "details",
+          "title": "RESTORE_DUMP",
+          "text": "1 = After MariaDB/MySQL starts, automatically restore the first SQL dump found in /home/container/dump. Supports .sql, .sql.gz, .sql.xz and .sql.zst. The same dump is restored only once per file checksum, replace the file or remove dump/.restored.sha256 to retry.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "RESTORE_DUMP_SKIP_SYSTEM",
+          "text": "1 = Skip old MariaDB/MySQL system schemas (mysql, performance_schema, information_schema) when restoring a dump, 0 = import them as well.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "RESTORE_DUMP_FORCE",
+          "text": "1 = Pass --force to the client so the import continues past SQL errors. The file is recorded as restored once per checksum only when the import completes (every pipeline stage succeeds), when SQL errors were reported, their count is printed in the console and appended to dump/.restored.sha256. 0 = a dump that reports errors is not recorded, so the next restart retries it.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "RESTORE_DUMP_COMPAT",
+          "text": "1 = Normalize legacy MariaDB/MySQL logical dumps before import. Automatically skips source replication state (GTID/SQL_LOG_BIN), removes obsolete NO_AUTO_CREATE_USER SQL mode tokens, and maps common MySQL 8 utf8mb4_0900 collations to MariaDB-compatible collations. The original dump is never modified. 0 = disable compatibility normalization.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "SAVE_TO_ENV",
+          "text": "1 = Persist database connection parameters and credentials into /home/container/.env (mode 600). Set to 0 to keep credentials strictly in process startup variables.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "PERFORMANCE_TUNING",
+          "text": "1 = Automatically calculate buffer pools, cache sizes, memory limits, and I/O threads based on allocated container RAM and CPU cores.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "PG_ENABLE_PGVECTOR",
+          "text": "PostgreSQL only: 1 = provision the pgvector extension (CREATE EXTENSION vector) on first boot for vector similarity search / AI embeddings (0 = disable). Applies to PostgreSQL 14-18 on amd64/arm64.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "SECURITY_HARDENING",
+          "text": "1 = Enforce SCRAM-SHA-256 encryption, drop insecure default database accounts, restrict permissions, and disable dangerous debug commands.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "heading",
+          "text": "EXTRA_ARGS to HOST_DISABLE_THP"
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Variable",
+            "Panel default",
+            "Purpose"
+          ],
+          "rows": [
+            [
+              "EXTRA_ARGS",
+              "Blank",
+              "Extra Daemon Arguments"
+            ],
+            [
+              "EXTRA_URLS",
+              "Blank",
+              "Extra Download URLs"
+            ],
+            [
+              "CUSTOM_COMMAND",
+              "Blank",
+              "Custom Startup Command"
+            ],
+            [
+              "EXTRA_RUNTIMES",
+              "Blank",
+              "Smart Companion & Extra Runtimes"
+            ],
+            [
+              "ARCHIVE_ON_SWITCH",
+              "1",
+              "Archive On Version Switch"
+            ],
+            [
+              "REDIS_OVERCOMMIT_MEMORY",
+              "1",
+              "Redis Overcommit Memory"
+            ],
+            [
+              "HOST_SOMAXCONN",
+              "0",
+              "Host Somaxconn"
+            ],
+            [
+              "HOST_DISABLE_THP",
+              "1",
+              "Disable Transparent Huge Pages"
+            ]
+          ]
+        },
+        {
+          "type": "details",
+          "title": "EXTRA_ARGS",
+          "text": "Additional custom CLI flags passed directly to the database daemon on startup.\nPanel validation: nullable|string|max:512"
+        },
+        {
+          "type": "details",
+          "title": "EXTRA_URLS",
+          "text": "Extra files to download at install time (one per line, e.g. 'dest/name|url' or plain URL).\nPanel validation: nullable|string|max:1024"
+        },
+        {
+          "type": "details",
+          "title": "CUSTOM_COMMAND",
+          "text": "Command to run when DATABASE_TYPE=custom.\nPanel validation: nullable|string|max:512"
+        },
+        {
+          "type": "details",
+          "title": "EXTRA_RUNTIMES",
+          "text": "Comma-separated companion tools to dynamically inject on-demand into .runtimes/ (e.g. python, uv, nodejs, bun, litestream, rclone, aws, psql, mongosh).\nPanel validation: nullable|string|max:256"
+        },
+        {
+          "type": "details",
+          "title": "ARCHIVE_ON_SWITCH",
+          "text": "1 = when switching engine versions/upgrading, snapshot the previous data directory into ./archive/<engine>/ (compressed copy, originals are never deleted) so rollback is always possible. Credentials in .env are retained across switches either way. 0 = skip archiving.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "REDIS_OVERCOMMIT_MEMORY",
+          "text": "1 = attempt vm.overcommit_memory=1 on the host for safe Redis fork()/background saves (requires root, otherwise prints one guidance line). Set 0 to skip entirely.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "HOST_SOMAXCONN",
+          "text": "Attempt net.core.somaxconn on the host for connection-heavy engines (0 = skip). Needs root, unprivileged runs print guidance only.\nPanel validation: nullable|numeric|min:0,max:65535"
+        },
+        {
+          "type": "details",
+          "title": "HOST_DISABLE_THP",
+          "text": "1 = attempt THP=madvise on the host (reduces latency spikes for Redis/MongoDB). Needs root, unprivileged runs are silent no-ops.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "heading",
+          "text": "GIT_REPO_URL to GIT_POLL_SECONDS"
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Variable",
+            "Panel default",
+            "Purpose"
+          ],
+          "rows": [
+            [
+              "GIT_REPO_URL",
+              "Blank",
+              "Git Repository URL"
+            ],
+            [
+              "GIT_BRANCH",
+              "Blank",
+              "Git Branch"
+            ],
+            [
+              "GIT_TOKEN",
+              "Blank",
+              "Git Access Token"
+            ],
+            [
+              "GIT_ARCHIVE_ON_UPDATE",
+              "1",
+              "Git Archive On Update"
+            ],
+            [
+              "GIT_PRESERVE_ENV",
+              "1",
+              "Git Preserve .env"
+            ],
+            [
+              "GIT_EXCLUDE",
+              "Blank",
+              "Git Exclude Paths"
+            ],
+            [
+              "GIT_AUTO_UPDATE",
+              "1",
+              "Git Auto Update"
+            ],
+            [
+              "GIT_POLL_SECONDS",
+              "300",
+              "Git Poll Interval"
+            ]
+          ]
+        },
+        {
+          "type": "details",
+          "title": "GIT_REPO_URL",
+          "text": "https GitHub repository to sync into the server workspace on startup (e.g. https://github.com/owner/repo or owner/repo). Leave empty to disable. On the first boot the repo is cloned, on later boots new commits are detected, the previous code is archived into ./archive/git-sync/ and only repo-managed files are replaced. Database data (data/), credentials (.env), bin/, logs/, config/ are never touched.\nPanel validation: nullable|string|max:512"
+        },
+        {
+          "type": "details",
+          "title": "GIT_BRANCH",
+          "text": "Branch to track in the Git repository (empty = the repo's default branch).\nPanel validation: nullable|string|max:128"
+        },
+        {
+          "type": "details",
+          "title": "GIT_TOKEN",
+          "text": "Admin-only access token for PRIVATE repositories (classic PAT or fine-grained, read-only is enough). Never logged, never written to disk. Leave empty for public repos.\nPanel validation: nullable|string|max:256"
+        },
+        {
+          "type": "details",
+          "title": "GIT_ARCHIVE_ON_UPDATE",
+          "text": "1 = when new commits are detected, snapshot the previous synced code into ./archive/git-sync/ before updating (rollback always possible). 0 = replace without archiving.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "GIT_PRESERVE_ENV",
+          "text": "Keep every existing .env in its original location across repo syncs: the old credentials are restored after new GitHub files land, so the project never breaks (1 = Enabled, 0 = let repo .env files win).\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "GIT_EXCLUDE",
+          "text": "Space/comma-separated glob patterns git sync must never install or overwrite (e.g. custom/* secrets). Empty = sync everything not protected by the runtime.\nPanel validation: nullable|string"
+        },
+        {
+          "type": "details",
+          "title": "GIT_AUTO_UPDATE",
+          "text": "Poll the Git repository while the server runs and sync new commits into the workspace automatically. A console notice tells you when a restart is needed to load them (1 = Enabled, 0 = Disabled).\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "GIT_POLL_SECONDS",
+          "text": "How often, in seconds, Git Auto Update checks the repository for new commits (30-86400).\nPanel validation: required|numeric|min:30|max:86400"
+        },
+        {
+          "type": "heading",
+          "text": "EGG_UPDATE_URL to CLI_BANNER_GRADIENT"
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Variable",
+            "Panel default",
+            "Purpose"
+          ],
+          "rows": [
+            [
+              "EGG_UPDATE_URL",
+              "https://raw.githubusercontent.com/PotenFYR-Studios/Database-Eggs/master/egg-database-multi.json",
+              "Egg Update URL"
+            ],
+            [
+              "AUTO_UPDATE_EGG",
+              "1",
+              "Auto Update Egg"
+            ],
+            [
+              "PANEL_STOP_WATCHER",
+              "auto",
+              "Panel Stop Watcher"
+            ],
+            [
+              "CLI_THEME",
+              "db",
+              "Console Theme"
+            ],
+            [
+              "CLI_BANNER_GRADIENT",
+              "auto",
+              "Banner Gradient"
+            ]
+          ]
+        },
+        {
+          "type": "details",
+          "title": "EGG_UPDATE_URL",
+          "text": "Check EGG_UPDATE_URL on startup and self-update the launcher when the upstream egg changed (raw GitHub egg JSON or run.sh URL).\nPanel validation: nullable|string|max:512"
+        },
+        {
+          "type": "details",
+          "title": "AUTO_UPDATE_EGG",
+          "text": "1 = check EGG_UPDATE_URL on startup and self-update the launcher when the upstream egg changed. 0 = disable the check entirely.\nPanel validation: required|boolean"
+        },
+        {
+          "type": "details",
+          "title": "PANEL_STOP_WATCHER",
+          "text": "Watch console stdin for stop commands ('stop', '^C', 'exit', ...) delivered as text by TTY daemons (Feather Panel and other Wings-family stops). auto = on for all consoles, 0 = disable (keep stdin for the database), 1 = force on.\nPanel validation: nullable|string|max:16"
+        },
+        {
+          "type": "details",
+          "title": "CLI_THEME",
+          "text": "Console output style. 'db' = agent theme (</> database-eggs prefixes), 'classic' = the previous [PotenFYR] bracket style.\nPanel validation: nullable|string|max:16"
+        },
+        {
+          "type": "details",
+          "title": "CLI_BANNER_GRADIENT",
+          "text": "Boot banner color gradient: auto (random per boot), citrus, aurora, sunset, ocean, candy, spectrum, or none (flat).\nPanel validation: nullable|string|max:16"
+        }
+      ]
+    },
+    {
+      "slug": "delivery-guide",
+      "title": "Tests and delivery",
+      "summary": "Run local checks and understand how changes to Database-Eggs reach users.",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Local checks"
+        },
+        {
+          "type": "paragraph",
+          "text": "Run from the repository root in a clean checkout with the project toolchain installed."
+        },
+        {
+          "type": "code",
+          "language": "bash",
+          "text": "bash tests/smoke-supervisor.sh"
+        },
+        {
+          "type": "paragraph",
+          "text": "The supervisor smoke test covers process management. Review database-specific integration results separately and verify persistence after a normal panel restart."
+        },
+        {
+          "type": "source",
+          "text": "Inspect the check or its implementation",
+          "path": "tests/smoke-supervisor.sh"
+        },
+        {
+          "type": "heading",
+          "text": "Automation triggers"
+        },
+        {
+          "type": "paragraph",
+          "text": "A master push can publish container images. Check the architecture builds and the merged image manifest separately. Verify the panel definition against the new image before changing an existing server."
+        },
+        {
+          "type": "source",
+          "text": "Build & Publish Universal Database Image",
+          "path": ".github/workflows/docker-image.yml"
+        },
+        {
+          "type": "paragraph",
+          "text": "Triggered by push (branches master / tags v*) · pull request (branches master) · workflow dispatch."
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Job",
+            "Requires",
+            "Selected steps or reusable workflow"
+          ],
+          "rows": [
+            [
+              "build",
+              "No prerequisite job",
+              "Log in to GHCR / Export digest / Upload digest"
+            ],
+            [
+              "merge",
+              "build",
+              "Log in to GHCR / Compute tags (single universal image) / Merge manifest lists and push tags"
+            ],
+            [
+              "registry-hygiene",
+              "merge",
+              "Remove old untagged container versions"
+            ]
+          ]
+        },
+        {
+          "type": "source",
+          "text": "Test Docker & Database Engines",
+          "path": ".github/workflows/test-docker.yml"
+        },
+        {
+          "type": "paragraph",
+          "text": "Triggered by push (branches master) · pull request (branches master) · workflow dispatch."
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Job",
+            "Requires",
+            "Selected steps or reusable workflow"
+          ],
+          "rows": [
+            [
+              "test-docker",
+              "No prerequisite job",
+              "Run Test Suite / Redis source build (installer must not write /tmp) / Upload source-build logs"
+            ],
+            [
+              "panel-lifecycle",
+              "No prerequisite job",
+              "Checkout repository / Set up Docker Buildx / Run Panel Lifecycle Suite"
+            ]
+          ]
+        },
+        {
+          "type": "source",
+          "text": "Validate Eggs & Scripts",
+          "path": ".github/workflows/validate-eggs.yml"
+        },
+        {
+          "type": "paragraph",
+          "text": "Triggered by push (branches master) · pull request (branches master) · workflow dispatch."
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Job",
+            "Requires",
+            "Selected steps or reusable workflow"
+          ],
+          "rows": [
+            [
+              "validate",
+              "No prerequisite job",
+              "Unit-test Redis defrag capability probe / Hermetic git-sync engine tests (no network) / Hermetic dump-restore tests (no network)"
+            ]
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Inspect a run"
+        },
+        {
+          "type": "steps",
+          "items": [
+            "Open Actions and match the branch and commit to the change you are checking.",
+            "Inspect the first failed job and its prerequisites. A skipped job may have a branch filter or a failed dependency.",
+            "For published artifacts, compare the revision and filename with the release or deployment record before distributing it."
+          ]
+        },
+        {
+          "type": "link",
+          "text": "View workflow runs",
+          "href": "https://github.com/PotenFYR-Studios/Database-Eggs/actions"
+        },
+        {
+          "type": "link",
+          "text": "Browse release history",
+          "href": "https://github.com/PotenFYR-Studios/Database-Eggs/releases"
+        }
+      ]
+    },
+    {
+      "slug": "walkthrough",
+      "title": "Database-Eggs walkthrough",
+      "summary": "Review the database engine and version options in PotenFYR Nest, then open the panel import guide.",
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "Database variables"
+        },
+        {
+          "type": "paragraph",
+          "text": "Open the database collection in Nest. Compare the selected engine and version with the application requirements."
+        },
+        {
+          "type": "image",
+          "src": "assets/preview.png",
+          "alt": "Database-Eggs · Database variables"
+        },
+        {
+          "type": "heading",
+          "text": "Import guide"
+        },
+        {
+          "type": "paragraph",
+          "text": "The import guide identifies the JSON file for the panel and links to its source repository."
+        },
+        {
+          "type": "image",
+          "src": "assets/detail.png",
+          "alt": "Database-Eggs · Import guide"
+        }
+      ]
+    }
+  ],
+  "logo": "assets/logo.png"
+}

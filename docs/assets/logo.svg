@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="base" x2=".35" y2="1"><stop stop-color="#43c2ff" stop-opacity=".24"/><stop offset="1" stop-color="#43c2ff" stop-opacity=".035"/></linearGradient>
+    <linearGradient id="face" x2=".55" y2="1"><stop stop-color="white"/><stop offset=".42" stop-color="#43c2ff"/><stop offset="1" stop-color="#43c2ff" stop-opacity=".76"/></linearGradient>
+    <linearGradient id="edge" x2=".8" y2="1"><stop stop-color="#43c2ff"/><stop offset=".9" stop-color="#43c2ff" stop-opacity=".18"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="98" height="98" rx="23" fill="#090f20"/>
+  <rect x="1" y="1" width="98" height="98" rx="23" fill="url(#base)" stroke="url(#edge)" stroke-width="1.6"/>
+  <g transform="translate(6 6) scale(.88)">
+    <path fill="url(#face)" d="M12 29a38 17 0 1 0 76 0a38 17 0 1 0-76 0M12 42Q50 65 88 42V57Q50 81 12 57ZM12 65Q50 89 88 65V77Q50 101 12 77Z"/>
+    <path fill="#43c2ff" d="M12 29a38 17 0 1 0 76 0a38 17 0 1 0-76 0"/>
+    <path fill="#091125" d="M33 29Q50 10 67 29Q67 40 50 40Q33 40 33 29"/>
+  </g>
+</svg>
