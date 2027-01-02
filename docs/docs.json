@@ -850,6 +850,736 @@
           "alt": "Database-Eggs · Import guide"
         }
       ]
+    },
+    {
+      "slug": "documentation",
+      "title": "Install an egg",
+      "summary": "The Multi Database egg deploys any of 50+ engines from one JSON definition and one Docker image. Works on Pterodactyl, Jexactyl, Pelican, Feather, Wisp and plain Docker.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The Multi Database egg deploys any of 50+ engines from one JSON definition and one Docker image. Works on Pterodactyl, Jexactyl, Pelican, Feather, Wisp and plain Docker."
+        },
+        {
+          "type": "heading",
+          "text": "Requirements"
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "Any panel running a Wings-family daemon (Pterodactyl 1.x, Pelican, Feather, Wisp) or a plain Docker host.",
+            "The container image ghcr.io/potenfyr-studios/database-eggs:latest (pulled automatically on first start).",
+            "One allocated port for the database (the primary allocation).",
+            "Outbound internet on first boot: engines outside the base image are downloaded, SHA-verified and cached under bin/ ."
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Import the egg"
+        },
+        {
+          "type": "paragraph",
+          "text": "Download the exported egg JSON (egg-database-multi.json) from the repo (exported 2026-09-20):"
+        },
+        {
+          "type": "paragraph",
+          "text": "bash"
+        },
+        {
+          "type": "code",
+          "language": "codeblock",
+          "text": "curl -fsSL https://raw.githubusercontent.com/PotenFYR-Studios/Database-Eggs/master/egg-database-multi.json -o egg-database-multi.json"
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "Admin → Nests : create (or pick) a nest, then Import Egg and upload egg-database-multi.json .",
+            "Keep Associated Docker image = ghcr.io/potenfyr-studios/database-eggs ."
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "Admin → Eggs → Import : drop the JSON in. Pelican reads the same PTDL_v2 format (PTDL_v2)."
+          ]
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "Import the same JSON; the runtime auto-detects the panel via daemon environment fingerprints and adapts stop signals and stdin watching."
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Create a server & set variables"
+        },
+        {
+          "type": "paragraph",
+          "text": "Create a server on the egg and allocate its primary port. The two variables that matter first:"
+        },
+        {
+          "type": "paragraph",
+          "text": "startup variables"
+        },
+        {
+          "type": "code",
+          "language": "codeblock",
+          "text": "DATABASE_TYPE=postgresql # any of the 50 engines (see catalog)\nDB_VERSION=18 # latest | 18 | 11.4 | 8.0.45 | https://..."
+        },
+        {
+          "type": "paragraph",
+          "text": "Everything else can stay at its default. The core credential variables (all exported by the egg):"
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Variable",
+            "Default",
+            "Editable",
+            "Description"
+          ],
+          "rows": [
+            [
+              "DATABASE_TYPE",
+              "mariadb",
+              "user",
+              "Engine to run (installed isolated inside the container on demand)."
+            ],
+            [
+              "DB_VERSION",
+              "latest",
+              "user",
+              "Version to run. 'latest' auto-resolves upstream newest. Series like 18 or 11.4 resolve to the latest patch automatically; full versions (8.0.45) are used as-is. Switching majors never deletes old data - a fresh data/<engine>/<version> instance is created and the old one is preserved."
+            ],
+            [
+              "STRICT_VERSION",
+              "1",
+              "user",
+              "1 = refuse to start if the exact requested version cannot be provided (no silent downgrades). 0 = warn and fall back to best available binary."
+            ],
+            [
+              "DB_NAME",
+              "database",
+              "user",
+              "The default database/schema to create on startup."
+            ],
+            [
+              "DB_USERNAMES",
+              "(empty)",
+              "user",
+              "Comma-separated database users to create/manage (no limit; e.g. 'alice,bob,carol'). Each user owns their private database '<user>_db' with full rights and also gets access to the shared database below. Adding or removing names applies on the next start: new users are created, removed users are deleted with their credentials (their database is preserved). Invalid/reserved names are skipped with a warning. Leave empty for the legacy single user 'dbuser'."
+            ],
+            [
+              "DB_PASSWORDS",
+              "auto",
+              "user",
+              "Comma-separated passwords positionally matched to Database Usernames (e.g. 'S3cretA,S3cretB'). An empty slot generates a fresh random password for that user. Passwords apply exactly once, at user creation: existing users' credentials are never changed by restarts or edits. Generated/stored passwords are recorded in .env and .db-users/credentials (mode 600)."
+            ],
+            [
+              "DB_ROOT_PASSWORD",
+              "(empty)",
+              "user",
+              "Password for Root, Superuser, Admin, or Master Key. Leave EMPTY (or 'auto') to auto-generate an ultra-strong random secret. If you set a password, it is used for the root account and rotates an existing root credential on the next start."
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "The full list of all 32 exported variables (version switching, git sync, host tuning, console theming) is in the egg catalog."
+        },
+        {
+          "type": "heading",
+          "text": "First boot & credentials"
+        },
+        {
+          "type": "paragraph",
+          "text": "On start the runtime resolves your DB_VERSION, verifies the binary, applies hardware-aware tuning, provisions users, and prints a connection card. With AUTO_GENERATE_CREDENTIALS=1 (default), empty or auto password fields get cryptographically random secrets."
+        },
+        {
+          "type": "paragraph",
+          "text": "Credentials are persisted to /home/container/.env (mode 600) when SAVE_TO_ENV=1:"
+        },
+        {
+          "type": "paragraph",
+          "text": ".env file"
+        },
+        {
+          "type": "code",
+          "language": "codeblock",
+          "text": "DB_CONNECTION=postgresql\nDB_HOST=127.0.0.1\nDB_PORT=5432\nDB_DATABASE=database\nDB_USERNAME=dbuser\nDB_PASSWORD=\"<auto-generated>\"\nDB_ROOT_PASSWORD=\"<auto-generated>\"\nDB_VERSION=18"
+        },
+        {
+          "type": "paragraph",
+          "text": "Inside the server console, db-cli connects with the stored credentials for SQL engines. Set DB_USERNAMES=alice,bob to provision multiple users, each with a private <user>_db database plus access to the shared one."
+        },
+        {
+          "type": "heading",
+          "text": "Updating the egg"
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "In-place (self-update) : the egg ships with AUTO_UPDATE_EGG=1 and checks EGG_UPDATE_URL (https://raw.githubusercontent.com/PotenFYR-Studios/Database-Eggs/master/egg-database-multi.json) on startup, refreshing the launcher when upstream changed.",
+            "Panel-side : re-import the updated JSON over the existing egg (Pterodactyl: Nests → egg → Update ; Pelican: Eggs → Import). Existing servers pick up new variables on next start; a panel Reinstall refreshes the runtime scripts without touching data/ .",
+            "Version switching ( DB_VERSION ) never deletes data: each engine/major keeps its own data/<engine>/<series> instance, and ARCHIVE_ON_SWITCH=1 snapshots the old datadir into ./archive/ first."
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Troubleshooting"
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "logs/startup_error.log : crash reports and environment snapshots.",
+            "logs/installer.log : download traces and HTTP probe responses when a version fails to resolve.",
+            "logs/<engine>.log : engine daemon output (e.g. mongod.log , mariadb.log )."
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Strict version check failed? Check logs/installer.log for the upstream probe result, or set STRICT_VERSION=0 to warn-and-proceed."
+        }
+      ]
+    },
+    {
+      "slug": "eggs",
+      "title": "Egg catalog",
+      "summary": "Every egg published in this repository, generated directly from the exported egg JSON: engines, Docker images and all 32 startup variables. The unified mirror lives at nest.potenfyr.in (https://nest.potenfyr.in).",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Every egg published in this repository, generated directly from the exported egg JSON: engines, Docker images and all 32 startup variables. The unified mirror lives at nest.potenfyr.in (https://nest.potenfyr.in)."
+        },
+        {
+          "type": "heading",
+          "text": "Multi Database"
+        },
+        {
+          "type": "paragraph",
+          "text": "PTDL_v2 egg-database-multi.json"
+        },
+        {
+          "type": "paragraph",
+          "text": "One egg. Every database. Every version. Supports 55+ SQL, NoSQL, In-Memory, Vector, Time-Series, Search, Graph and Object-Storage engines. Versions install isolated inside the container on demand from startup variables ('latest' auto-resolves). Switching engine or major version never deletes previous data - instances are kept per version until you remove them manually."
+        },
+        {
+          "type": "paragraph",
+          "text": "author:"
+        },
+        {
+          "type": "paragraph",
+          "text": "support@potenfyr.in"
+        },
+        {
+          "type": "paragraph",
+          "text": "exported:"
+        },
+        {
+          "type": "paragraph",
+          "text": "2026-09-20"
+        },
+        {
+          "type": "paragraph",
+          "text": "variables:"
+        },
+        {
+          "type": "paragraph",
+          "text": "32"
+        },
+        {
+          "type": "paragraph",
+          "text": "features:"
+        },
+        {
+          "type": "paragraph",
+          "text": "pid_limit"
+        },
+        {
+          "type": "paragraph",
+          "text": "JSON & compose examples Raw egg JSON (https://raw.githubusercontent.com/PotenFYR-Studios/Database-Eggs/master/egg-database-multi.json)"
+        },
+        {
+          "type": "heading",
+          "text": "Docker image tags"
+        },
+        {
+          "type": "paragraph",
+          "text": "The egg uses a single universal image; engines not baked into the base image are provisioned on demand into bin/ and cached across boots."
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Image option",
+            "Reference",
+            "Tag"
+          ],
+          "rows": [
+            [
+              "Universal Multi-Database (All Engines)",
+              "ghcr.io/potenfyr-studios/database-eggs:latest",
+              "latest"
+            ]
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Databases included"
+        },
+        {
+          "type": "paragraph",
+          "text": "51 dispatch targets (50 engines plus the custom bring-your-own binary target), selected via DATABASE_TYPE. Aliases are shown in parentheses."
+        },
+        {
+          "type": "heading",
+          "text": "SQL",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "mariadb mysql postgresql cockroachdb yugabytedb tidb dolt"
+        },
+        {
+          "type": "heading",
+          "text": "NoSQL",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "mongodb (mongo) ferretdb arangodb orientdb ravendb cassandra aerospike rethinkdb"
+        },
+        {
+          "type": "heading",
+          "text": "In-Memory/KV",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "redis valkey keydb dragonfly memcached etcd nats immudb consul"
+        },
+        {
+          "type": "heading",
+          "text": "Vector/Search",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "meilisearch typesense qdrant elasticsearch opensearch solr manticoresearch milvus weaviate quickwit"
+        },
+        {
+          "type": "heading",
+          "text": "Time-Series/Storage",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "influxdb clickhouse victoriametrics prometheus questdb seaweedfs garage minio pocketbase loki sqlite"
+        },
+        {
+          "type": "heading",
+          "text": "Graph/Ledger/Events",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "neo4j dgraph surrealdb kafka"
+        },
+        {
+          "type": "heading",
+          "text": "Misc",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "sqld custom"
+        },
+        {
+          "type": "heading",
+          "text": "All exported variables"
+        },
+        {
+          "type": "paragraph",
+          "text": "Every variable the egg exports to the panel. user = viewable & editable by server owners; admin = root admin only."
+        },
+        {
+          "type": "table",
+          "columns": [
+            "Variable",
+            "Default",
+            "Editable",
+            "Description"
+          ],
+          "rows": [
+            [
+              "DATABASE_TYPE",
+              "mariadb",
+              "user",
+              "Engine to run (installed isolated inside the container on demand)."
+            ],
+            [
+              "DB_VERSION",
+              "latest",
+              "user",
+              "Version to run. 'latest' auto-resolves upstream newest. Series like 18 or 11.4 resolve to the latest patch automatically; full versions (8.0.45) are used as-is. Switching majors never deletes old data - a fresh data/<engine>/<version> instance is created and the old one is preserved."
+            ],
+            [
+              "STRICT_VERSION",
+              "1",
+              "user",
+              "1 = refuse to start if the exact requested version cannot be provided (no silent downgrades). 0 = warn and fall back to best available binary."
+            ],
+            [
+              "DB_NAME",
+              "database",
+              "user",
+              "The default database/schema to create on startup."
+            ],
+            [
+              "DB_USERNAMES",
+              "(empty)",
+              "user",
+              "Comma-separated database users to create/manage (no limit; e.g. 'alice,bob,carol'). Each user owns their private database '<user>_db' with full rights and also gets access to the shared database below. Adding or removing names applies on the next start: new users are created, removed users are deleted with their credentials (their database is preserved). Invalid/reserved names are skipped with a warning. Leave empty for the legacy single user 'dbuser'."
+            ],
+            [
+              "DB_PASSWORDS",
+              "auto",
+              "user",
+              "Comma-separated passwords positionally matched to Database Usernames (e.g. 'S3cretA,S3cretB'). An empty slot generates a fresh random password for that user. Passwords apply exactly once, at user creation: existing users' credentials are never changed by restarts or edits. Generated/stored passwords are recorded in .env and .db-users/credentials (mode 600)."
+            ],
+            [
+              "DB_ROOT_PASSWORD",
+              "(empty)",
+              "user",
+              "Password for Root, Superuser, Admin, or Master Key. Leave EMPTY (or 'auto') to auto-generate an ultra-strong random secret. If you set a password, it is used for the root account and rotates an existing root credential on the next start."
+            ],
+            [
+              "AUTO_GENERATE_CREDENTIALS",
+              "1",
+              "user",
+              "1 = Automatically generate cryptographically secure 32-character random passwords if fields are empty or 'auto', and update startup environment variables."
+            ],
+            [
+              "SAVE_TO_ENV",
+              "1",
+              "user",
+              "1 = Persist database connection parameters and credentials into /home/container/.env (mode 600). Set to 0 to keep credentials strictly in process startup variables."
+            ],
+            [
+              "PERFORMANCE_TUNING",
+              "1",
+              "user",
+              "1 = Automatically calculate buffer pools, cache sizes, memory limits, and I/O threads based on allocated container RAM and CPU cores."
+            ],
+            [
+              "SECURITY_HARDENING",
+              "1",
+              "user",
+              "1 = Enforce SCRAM-SHA-256 encryption, drop insecure default database accounts, restrict permissions, and disable dangerous debug commands."
+            ],
+            [
+              "EXTRA_ARGS",
+              "(empty)",
+              "user",
+              "Additional custom CLI flags passed directly to the database daemon on startup."
+            ],
+            [
+              "EXTRA_URLS",
+              "(empty)",
+              "user",
+              "Extra files to download at install time (one per line, e.g. 'dest/name|url' or plain URL)."
+            ],
+            [
+              "CUSTOM_COMMAND",
+              "(empty)",
+              "user",
+              "Command to run when DATABASE_TYPE=custom."
+            ],
+            [
+              "EXTRA_RUNTIMES",
+              "(empty)",
+              "user",
+              "Comma-separated companion tools to dynamically inject on-demand into .runtimes/ (e.g. python, uv, nodejs, bun, litestream, rclone, aws, psql, mongosh)."
+            ],
+            [
+              "ARCHIVE_ON_SWITCH",
+              "1",
+              "user",
+              "1 = when switching engine versions/upgrading, snapshot the previous data directory into ./archive/<engine>/ (compressed copy; originals are never deleted) so rollback is always possible. Credentials in .env are retained across switches either way. 0 = skip archiving."
+            ],
+            [
+              "REDIS_OVERCOMMIT_MEMORY",
+              "1",
+              "user",
+              "1 = attempt vm.overcommit_memory=1 on the host for safe Redis fork()/background saves (requires root; otherwise prints one guidance line). Set 0 to skip entirely."
+            ],
+            [
+              "HOST_SOMAXCONN",
+              "0",
+              "user",
+              "Attempt net.core.somaxconn on the host for connection-heavy engines (0 = skip). Needs root; unprivileged runs print guidance only."
+            ],
+            [
+              "HOST_DISABLE_THP",
+              "1",
+              "user",
+              "1 = attempt THP=madvise on the host (reduces latency spikes for Redis/MongoDB). Needs root; unprivileged runs are silent no-ops."
+            ],
+            [
+              "GIT_REPO_URL",
+              "(empty)",
+              "user",
+              "https GitHub repository to sync into the server workspace on startup (e.g. https://github.com/owner/repo or owner/repo). Leave empty to disable. On the first boot the repo is cloned; on later boots new commits are detected, the previous code is archived into ./archive/git-sync/ and only repo-managed files are replaced. Database data (data/), credentials (.env), bin/, logs/, config/ are never touched."
+            ],
+            [
+              "GIT_BRANCH",
+              "(empty)",
+              "user",
+              "Branch to track in the Git repository (empty = the repo's default branch)."
+            ],
+            [
+              "GIT_TOKEN",
+              "(empty)",
+              "admin",
+              "Admin-only access token for PRIVATE repositories (classic PAT or fine-grained, read-only is enough). Never logged, never written to disk. Leave empty for public repos."
+            ],
+            [
+              "GIT_ARCHIVE_ON_UPDATE",
+              "1",
+              "user",
+              "1 = when new commits are detected, snapshot the previous synced code into ./archive/git-sync/ before updating (rollback always possible). 0 = replace without archiving."
+            ],
+            [
+              "GIT_PRESERVE_ENV",
+              "1",
+              "user",
+              "Keep every existing .env in its original location across repo syncs: the old credentials are restored after new GitHub files land, so the project never breaks (1 = Enabled, 0 = let repo .env files win)."
+            ],
+            [
+              "GIT_EXCLUDE",
+              "(empty)",
+              "user",
+              "Space/comma-separated glob patterns git sync must never install or overwrite (e.g. custom/* secrets). Empty = sync everything not protected by the runtime."
+            ],
+            [
+              "GIT_AUTO_UPDATE",
+              "1",
+              "user",
+              "Poll the Git repository while the server runs and sync new commits into the workspace automatically. A console notice tells you when a restart is needed to load them (1 = Enabled, 0 = Disabled)."
+            ],
+            [
+              "GIT_POLL_SECONDS",
+              "300",
+              "user",
+              "How often, in seconds, Git Auto Update checks the repository for new commits (30-86400)."
+            ],
+            [
+              "EGG_UPDATE_URL",
+              "https://raw.githubusercontent.com/PotenFYR-Studios/Database-Eggs/master/egg-database-multi.json",
+              "user",
+              "Check EGG_UPDATE_URL on startup and self-update the launcher when the upstream egg changed (raw GitHub egg JSON or run.sh URL)."
+            ],
+            [
+              "AUTO_UPDATE_EGG",
+              "1",
+              "user",
+              "1 = check EGG_UPDATE_URL on startup and self-update the launcher when the upstream egg changed. 0 = disable the check entirely."
+            ],
+            [
+              "PANEL_STOP_WATCHER",
+              "auto",
+              "user",
+              "Watch console stdin for stop commands ('stop', '^C', 'exit', ...) delivered as text by TTY daemons (Feather Panel and other Wings-family stops). auto = on for all consoles; 0 = disable (keep stdin for the database); 1 = force on."
+            ],
+            [
+              "CLI_THEME",
+              "db",
+              "user",
+              "Console output style. 'db' = agent theme (</> database-eggs prefixes); 'classic' = the previous [PotenFYR] bracket style."
+            ],
+            [
+              "CLI_BANNER_GRADIENT",
+              "auto",
+              "user",
+              "Boot banner color gradient: auto (random per boot), citrus, aurora, sunset, ocean, candy, spectrum, or none (flat)."
+            ]
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Startup command",
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "text": "For reference, the exact startup line the egg runs (it prefers the on-disk entrypoint and only fetches the remote bootstrap as a fallback):"
+        },
+        {
+          "type": "paragraph",
+          "text": "startup"
+        },
+        {
+          "type": "code",
+          "language": "codeblock",
+          "text": "if [ -f /entrypoint.sh ]; then exec bash /entrypoint.sh; elif [ -f /usr/local/bin/entrypoint.sh ]; then exec bash /usr/local/bin/entrypoint.sh; elif [ -f ./entrypoint.sh ]; then exec bash ./entrypoint.sh; else echo \"[startup] Fetching remote entrypoint bootstrap...\"; (curl -fsSL --retry 3 https://raw.githubusercontent.com/PotenFYR-Studios/Database-Eggs/master/entrypoint.sh || wget -qO- https://raw.githubusercontent.com/PotenFYR-Studios/Database-Eggs/master/entrypoint.sh) | tr -d \"\\r\" | exec bash; fi"
+        }
+      ]
+    },
+    {
+      "slug": "examples",
+      "title": "Examples",
+      "summary": "Real, copy-pasteable artifacts for the Multi Database egg, generated from the actual egg JSON in this repository.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Real, copy-pasteable artifacts for the Multi Database egg, generated from the actual egg JSON in this repository."
+        },
+        {
+          "type": "heading",
+          "text": "1 · Egg JSON excerpt"
+        },
+        {
+          "type": "paragraph",
+          "text": "The head of the exported egg definition (egg-database-multi.json, PTDL PTDL_v2): meta, the universal Docker image, and the first exported variables. Every variable follows this shape: env_variable is what the runtime reads, rules is the panel-side validation."
+        },
+        {
+          "type": "paragraph",
+          "text": "json"
+        },
+        {
+          "type": "code",
+          "language": "codeblock",
+          "text": "{ \"_comment\": \"Excerpt of egg-database-multi.json - see the repo for the full exported egg.\", \"meta\": { \"version\": \"PTDL_v2\", \"update_url\": \"https://raw.githubusercontent.com/PotenFYR-Studios/Database-Eggs/master/egg-database-multi.json\" }, \"exported_at\": \"2026-09-20T00:00:00+00:00\", \"name\": \"Multi Database\", \"docker_images\": { \"Universal Multi-Database (All Engines)\": \"ghcr.io/potenfyr-studios/database-eggs:latest\" }, \"variables\": [ { \"name\": \"Database Type\", \"description\": \"Engine to run (installed isolated inside the container on demand).\\nSQL: mariadb, mysql, postgresql, cockroachdb, yugabytedb, tidb, dolt\\nNoSQL: mongodb (mongo), ferretdb, arangodb, orientdb, ravendb, cassandra, aerospike, rethinkdb\\nIn-Memory/KV: redis, valkey, keydb, dragonfly, memcached, etcd, nats, immudb, consul\\nVector/Search: meilisearch, typesense, qdrant, elasticsearch, opensearch, solr, manticoresearch, milvus, weaviate, quickwit\\nTime-Series/Storage: influxdb, clickhouse, victoriametrics, prometheus, questdb, seaweedfs, garage, minio, pocketbase, loki, sqlite\\nGraph/Ledger/Events: neo4j, dgraph, surrealdb, kafka | Misc: sqld, custom\\nVersions: latest, stable, beta, alpha, nightly, snapshot, a major (18), a series (11.4),\\nan exact version (8.0.45) or a direct https URL. Invalid/nonexistent pins are refused\\nwith a 'Did you mean ...?' list of the closest published versions.\", \"env_variable\": \"DATABASE_TYPE\", \"default_value\": \"mariadb\", \"user_viewable\": true, \"user_editable\": true, \"rules\": \"required|string|max:32\", \"field_type\": \"text\" }, { \"name\": \"Database Version\", \"description\": \"Version to run. 'latest' auto-resolves upstream newest. Series like 18 or 11.4 resolve to the latest patch automatically; full versions (8.0.45) are used as-is. Switching majors never deletes old data - a fresh data/<engine>/<version> instance is created and the old one is preserved.\", \"env_variable\": \"DB_VERSION\", \"default_value\": \"latest\", \"user_viewable\": true, \"user_editable\": true, \"rules\": \"required|string|max:128\", \"field_type\": \"text\" } ]\n}"
+        },
+        {
+          "type": "paragraph",
+          "text": "Grab the complete file (32 variables, 51 engine targets):"
+        },
+        {
+          "type": "paragraph",
+          "text": "bash"
+        },
+        {
+          "type": "code",
+          "language": "codeblock",
+          "text": "curl -fsSL https://raw.githubusercontent.com/PotenFYR-Studios/Database-Eggs/master/egg-database-multi.json -o egg-database-multi.json"
+        },
+        {
+          "type": "heading",
+          "text": "2 · Docker Compose"
+        },
+        {
+          "type": "paragraph",
+          "text": "Standalone Docker needs no panel: the same image and the same exported variables. The compose below boots PostgreSQL 18 with two auto-provisioned users."
+        },
+        {
+          "type": "paragraph",
+          "text": "yaml"
+        },
+        {
+          "type": "code",
+          "language": "codeblock",
+          "text": "services: database: image: ghcr.io/potenfyr-studios/database-eggs:latest container_name: my-database restart: unless-stopped ports: - \"5432:5432\" # primary database port environment: DATABASE_TYPE: postgresql DB_VERSION: \"18\" DB_NAME: appdb DB_USERNAMES: alice,bob DB_PASSWORDS: \"\" # empty slot = auto-generate DB_ROOT_PASSWORD: \"\" # empty = auto-generate AUTO_GENERATE_CREDENTIALS: \"1\" SAVE_TO_ENV: \"1\" PERFORMANCE_TUNING: \"1\" SECURITY_HARDENING: \"1\" volumes: - ./data:/home/container/data # Credentials land in ./data/../.env inside the container; # read them with: docker exec my-database cat /home/container/.env stop_grace_period: 30s # The image ships tini as PID 1 with graceful signal handling; # no custom entrypoint needed for standalone Docker."
+        },
+        {
+          "type": "paragraph",
+          "text": "Start it and read the generated credentials:"
+        },
+        {
+          "type": "paragraph",
+          "text": "bash"
+        },
+        {
+          "type": "code",
+          "language": "codeblock",
+          "text": "docker compose up -d\ndocker exec my-database cat /home/container/.env # DB_PASSWORD, DB_ROOT_PASSWORD, ..."
+        },
+        {
+          "type": "heading",
+          "text": "3 · Panel import"
+        },
+        {
+          "type": "paragraph",
+          "text": "Pterodactyl / Jexactyl: Admin → Nests → Import Egg. Pelican: Admin → Eggs → Import. Both accept the same PTDL_v2 file. Or let the panel fetch it by URL during import:"
+        },
+        {
+          "type": "paragraph",
+          "text": "text"
+        },
+        {
+          "type": "code",
+          "language": "codeblock",
+          "text": "https://raw.githubusercontent.com/PotenFYR-Studios/Database-Eggs/master/egg-database-multi.json"
+        },
+        {
+          "type": "paragraph",
+          "text": "Full step-by-step with variable explanations: the install guide."
+        }
+      ]
+    },
+    {
+      "slug": "project-reference",
+      "title": "Database-Eggs reference",
+      "summary": "One egg, every database. Multi-database container eggs for Pterodactyl, Pelican, Feather Panel, Wisp and plain Docker: from MariaDB, MySQL and PostgreSQL to MongoDB, Redis, ClickHouse, Elasticsearch and dozens more - installed isolated, on demand, inside the container on first boot.",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "One egg, every database. Multi-database container eggs for Pterodactyl, Pelican, Feather Panel, Wisp and plain Docker: from MariaDB, MySQL and PostgreSQL to MongoDB, Redis, ClickHouse, Elasticsearch and dozens more - installed isolated, on demand, inside the container on first boot."
+        },
+        {
+          "type": "heading",
+          "text": "The idea"
+        },
+        {
+          "type": "paragraph",
+          "text": "Maintaining one egg per database does not scale. These eggs ship one launcher per database family that asks for a SERVER_TYPE variable and installs the exact engine plus version you request - even on shared hosts where only one panel egg must cover everything."
+        },
+        {
+          "type": "heading",
+          "text": "What it gives you"
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "50+ database engines across SQL, NoSQL, in-memory, vector, search, graph and object storage families (60+ with forks and variants).",
+            "Version pinning - exact versions per engine via a SERVER_VERSION variable, resolved at install time and cached in the container.",
+            "Isolated data directories - every install keeps its data, conf and logs under one mount so panel backups capture everything.",
+            "Panel-friendly ports - the DB port binds to the port the panel allocates; no host networking constraints.",
+            "Client tools installed on demand - psql, mysql, redis-cli, mongosh and friends are deployed next to the server for immediate debugging."
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Getting started"
+        },
+        {
+          "type": "steps",
+          "items": [
+            "Import the egg JSON for the desired family (SQL, NoSQL, cache, search and object storage are grouped into one egg-database-multi.json).",
+            "Point a new server at it, pick SERVER_TYPE (for example postgresql, vault, influxdb).",
+            "Optionally pin SERVER_VERSION, choose an auth mode and start.",
+            "Connect with the database client of your choice on the panel-allocated port."
+          ]
+        },
+        {
+          "type": "heading",
+          "text": "Where the detail lives"
+        },
+        {
+          "type": "paragraph",
+          "text": "The egg catalog page in the sidebar lists every engine with required variables, default data paths and client utilities. The install guide covers panel setup, and the configuration reference explains every variable, including advanced overrides."
+        },
+        {
+          "type": "heading",
+          "text": "Links"
+        },
+        {
+          "type": "bullets",
+          "items": [
+            "Source and egg JSON: github.com/PotenFYR-Studios/Database-Eggs (https://github.com/PotenFYR-Studios/Database-Eggs)",
+            "Synced catalog: nest.potenfyr.in (https://nest.potenfyr.in)"
+          ]
+        }
+      ]
     }
   ],
   "logo": "assets/logo.png"
